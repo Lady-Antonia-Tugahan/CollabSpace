@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { openStore } from './store.js';
 import { mountGoogleAuth } from './google-auth.js';
 import {createRoomCalls,MAX_CALL_PARTICIPANTS} from './room-calls.js';
+import {callIceConfig,publicIceServers} from './ice-config.js';
 import { openSecurity, mountSecurity } from './security.js';
 import multer from 'multer';
 import {openAccountAuth} from './account-auth.js';
@@ -92,9 +93,8 @@ function rate(req,res,next){const key=req.ip,time=Date.now();const old=attempts.
 setInterval(()=>{for(const [k,v]of attempts)if(v.until<Date.now())attempts.delete(k)},600000).unref();
 
 app.get('/api/health',(req,res)=>res.json({ok:true,storage:store.kind,oauth,demo,security:'integrity-v1'}));
-const stun=[{urls:'stun:stun.l.google.com:19302'}];
-app.get('/api/config',(req,res)=>res.json({demo,oauth,storage:store.kind,iceServers:stun,maxCallParticipants:MAX_CALL_PARTICIPANTS,emailReady:account.emailReady}));
-app.get('/api/ice',auth,(req,res)=>res.json({iceServers:[...stun,...(process.env.TURN_URL?[{urls:process.env.TURN_URL,username:process.env.TURN_USERNAME||'',credential:process.env.TURN_CREDENTIAL||''}]:[])]}));
+app.get('/api/config',(req,res)=>res.json({demo,oauth,storage:store.kind,iceServers:publicIceServers(),maxCallParticipants:MAX_CALL_PARTICIPANTS,emailReady:account.emailReady}));
+app.get('/api/ice',auth,(req,res)=>res.json(callIceConfig()));
 app.get('/api/me',auth,(req,res)=>res.json({user:selfUser(req.user)}));
 const finishLogin=async(req,res,u,method,mfa=false)=>{account.clear(req,res,cookieOptions);logUser(u,'LOGIN_SUCCESS','allowed','Member signed in using '+method+'.');await sendSession(res,u,mfa);};
 function flow(req,res,stage){const pending=account.current(req);if(!pending||pending.f.stage!==stage){fail(res,400,'This verification has expired. Please sign in again.');return null;}return pending.f;}

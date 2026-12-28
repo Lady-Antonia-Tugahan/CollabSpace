@@ -10,9 +10,10 @@ export function createRoomCalls({io,spaceBy,hasMember,validSocket,memberUser,isA
   const validInRoom=(s,sid)=>!!s?.connected&&validSocket(s)&&s.rooms.has('space:'+sid)&&isActive(spaceBy(sid))&&hasMember(spaceBy(sid),s.data.uid);
   const roomSockets=sid=>[...(io.sockets.adapter.rooms.get('space:'+sid)||[])].map(socketFor).filter(s=>validInRoom(s,sid));
   const present=sid=>[...new Set(roomSockets(sid).map(s=>s.data.uid))];
-  const peerData=(c)=>({id:c.id,spaceId:c.spaceId,spaceName:c.spaceName,group:c.group,mode:c.mode,hostId:c.hostId,participants:[...c.participants.values()].map(p=>({userId:p.uid,name:p.name,initials:p.initials,color:p.color,status:p.status}))});
+  const peerData=(c)=>({id:c.id,spaceId:c.spaceId,spaceName:c.spaceName,group:c.group,mode:c.mode,hostId:c.hostId,revision:c.revision,participants:[...c.participants.values()].map(p=>({userId:p.uid,name:p.name,initials:p.initials,color:p.color,status:p.status}))});
   function emitTo(p,event,data){for(const sid of p.sockets){socketFor(sid)?.emit(event,data);}}
   function publish(c){
+    c.revision++;
     const data=peerData(c);
     for(const p of c.participants.values())if(p.status==='joined'||p.status==='invited')emitTo(p,'roomcall:roster',data);
   }
@@ -66,7 +67,7 @@ export function createRoomCalls({io,spaceBy,hasMember,validSocket,memberUser,isA
       if(group&&available.length+1>MAX_CALL_PARTICIPANTS)return error(ack,'Group calls support up to '+MAX_CALL_PARTICIPANTS+' people, including you.');
       const targets=(group?available:available.filter(v=>v===to)).filter(v=>!reservations.has(v));
       if(!targets.length)return error(ack,'No available members are currently in this room.');
-      const c={id:randomUUID(),spaceId,spaceName:spaceBy(spaceId).name,hostId:uid,group,mode,participants:new Map(),timer:null};
+      const c={id:randomUUID(),spaceId,spaceName:spaceBy(spaceId).name,hostId:uid,group,mode,revision:0,participants:new Map(),timer:null};
       function add(u,sockets,status){
         const person=memberUser(u);
         c.participants.set(u,{uid:u,name:person.name,initials:person.name.split(/\s+/).slice(0,2).map(x=>x[0]?.toUpperCase()).join(''),color:person.color,status,sockets:new Set(sockets)});
@@ -96,12 +97,18 @@ export function createRoomCalls({io,spaceBy,hasMember,validSocket,memberUser,isA
     }));
     socket.on('roomcall:peer',wrap(socket,(packet,ack)=>{
       const match=getParticipant(socket,packet.id);
-      const types=['offer','answer','ice'];
+      const types=['offer','answer','ice','retry'];
       if(!match||match.p.status!=='joined'||!types.includes(packet.type)||typeof packet.to!=='string'||packet.to===uid||!packet.data||typeof packet.data!=='object')return error(ack,'Not an accepted call participant.');
       const target=match.c.participants.get(packet.to);
       if(target?.status!=='joined'||!validInRoom(socketFor([...target.sockets][0]),match.c.spaceId))return error(ack,'Participant is unavailable.');
-      if(packet.type==='ice'){if(typeof packet.data.candidate!=='string'||packet.data.candidate.length>8192)return error(ack,'Invalid ICE candidate.');}
+      if(packet.data.generation!==undefined&&(!Number.isInteger(packet.data.generation)||packet.data.generation<1||packet.data.generation>3))return error(ack,'Invalid peer generation.');
+      if(packet.type==='retry'){
+        if(Object.keys(packet.data).some(key=>key!=='generation'))return error(ack,'Invalid retry request.');
+        if(uid<packet.to)return error(ack,'Only the answering peer may request recovery.');
+      }
+      else if(packet.type==='ice'){if(typeof packet.data.candidate!=='string'||packet.data.candidate.length>8192)return error(ack,'Invalid ICE candidate.');}
       else if(packet.data.type!==packet.type||typeof packet.data.sdp!=='string'||packet.data.sdp.length>100000)return error(ack,'Invalid session description.');
+      if(packet.data.relayOnly!==undefined&&typeof packet.data.relayOnly!=='boolean')return error(ack,'Invalid relay preference.');
       emitTo(target,'roomcall:peer',{id:match.c.id,from:uid,type:packet.type,data:packet.data});
       ack({ok:true});
     }));

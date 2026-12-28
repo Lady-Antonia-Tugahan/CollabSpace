@@ -10,10 +10,10 @@ import {io} from 'socket.io-client';
 const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
 const event=(socket,name,p)=>new Promise((resolve,reject)=>socket.timeout(3000).emit(name,p,(error,r)=>error?reject(error):resolve(r)));
 function next(socket,name,match=()=>true){return new Promise((resolve,reject)=>{const stop=setTimeout(()=>{socket.off(name,listener);reject(Error('Timed out: '+name))},3500);function listener(p){if(match(p)){clearTimeout(stop);socket.off(name,listener);resolve(p);}}socket.on(name,listener);});}
-async function harness(t){
+async function harness(t,extraEnv={}){
  const dir=await mkdtemp(path.join(tmpdir(),'collab-room-test-'));
  const listener=net.createServer();await new Promise(r=>listener.listen(0,'127.0.0.1',r));const port=listener.address().port;await new Promise(r=>listener.close(r));const base='http://localhost:'+port;
- const proc=spawn(process.execPath,['server/index.js'],{env:{...process.env,...testMailEnv,PORT:String(port),APP_URL:base,DATA_DIR:dir,DEMO_MODE:'true',RENDER:'',RENDER_EXTERNAL_URL:'',MONGODB_URI:'',GOOGLE_CLIENT_ID:'',GOOGLE_CLIENT_SECRET:'',INTEGRITY_KEY:''},stdio:['ignore','pipe','pipe']});
+ const proc=spawn(process.execPath,['server/index.js'],{env:{...process.env,...testMailEnv,PORT:String(port),APP_URL:base,DATA_DIR:dir,DEMO_MODE:'true',RENDER:'',RENDER_EXTERNAL_URL:'',MONGODB_URI:'',GOOGLE_CLIENT_ID:'',GOOGLE_CLIENT_SECRET:'',INTEGRITY_KEY:'',...extraEnv},stdio:['ignore','pipe','pipe']});
  let logs='';proc.stderr.on('data',d=>logs+=d);proc.stdout.on('data',d=>logs+=d);
  const sockets=[];
  t.after(async()=>{for(const s of sockets)s.disconnect();if(proc.exitCode===null){const stop=new Promise(r=>proc.once('exit',r));proc.kill('SIGTERM');await stop}await rm(dir,{recursive:true,force:true})});
@@ -84,4 +84,35 @@ test('Four present users receive group invitations; each consent, peer isolation
  const ended2=next(sa,'roomcall:closed');
  sb.disconnect();await ended2;
  assert.equal(leaked,0);
+});
+
+test('TURN list and credentials are authenticated; retry signaling is limited to joined peers',async t=>{
+ const f=await harness(t,{TURN_URLS:'turn:relay.example.test:80,turns:relay.example.test:443?transport=tcp',TURN_USERNAME:'test-user',TURN_CREDENTIAL:'test-password'});
+ const pub=await f.req('/config');assert.equal(pub.status,200);assert.equal(pub.body.iceServers.length,1);
+ assert.equal(JSON.stringify(pub.body).includes('test-password'),false);
+ assert.equal((await f.req('/ice')).status,401);
+ const a=await f.account('TestOne'),b=await f.account('TestTwo'),x=await f.account('Outside');
+ const cfg=await f.req('/ice',a);assert.equal(cfg.status,200);assert.equal(cfg.body.turnConfigured,true);
+ assert.equal(cfg.body.turnUrlCount,2);
+ assert.deepEqual(cfg.body.iceServers[1].urls,['turn:relay.example.test:80','turns:relay.example.test:443?transport=tcp']);
+ const room=(await f.req('/spaces',a,{name:'Recovery Test'},'POST')).body.space;
+ const join=await f.req('/spaces/join',b,{code:room.inviteCode},'POST');
+ await f.req('/join-requests/'+join.body.request.id,a,{action:'accept'},'PATCH');
+ const [sa,sb,sx]=await Promise.all([a,b,x].map(f.connect));
+ await event(sa,'workspace:join',room.id);await event(sb,'workspace:join',room.id);
+ const invite=next(sb,'roomcall:invite');
+ const call=(await event(sa,'roomcall:open',{spaceId:room.id,mode:'audio',group:false,to:b.id})).call;
+ await invite;
+ const retry={id:call.id,to:a.id,type:'retry',data:{generation:1}};
+ assert.equal((await event(sb,'roomcall:peer',retry)).ok,false);
+ await event(sb,'roomcall:accept',{id:call.id});
+ const [offerer,answerer,so,sr]=a.id<b.id?[a,b,sa,sb]:[b,a,sb,sa];
+ const valid={id:call.id,to:offerer.id,type:'retry',data:{generation:1}};
+ const received=next(so,'roomcall:peer',p=>p.type==='retry');
+ assert.equal((await event(sr,'roomcall:peer',valid)).ok,true);assert.equal((await received).from,answerer.id);
+ assert.equal((await event(sx,'roomcall:peer',valid)).ok,false);
+ assert.equal((await event(so,'roomcall:peer',{...valid,to:answerer.id})).ok,false);
+ assert.equal((await event(sr,'roomcall:peer',{...valid,data:{generation:99}})).ok,false);
+ await event(sr,'roomcall:leave',{id:call.id});
+ assert.equal((await event(sr,'roomcall:peer',valid)).ok,false);
 });

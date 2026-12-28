@@ -67,7 +67,8 @@ function CallModal({callApi,user}){
   if(!call)return null;
   const others=call.participants.filter(p=>p.userId!==user.id),host=call.participants.find(p=>p.userId===call.hostId),accepted=others.filter(p=>p.status==='joined'),active=accepted.filter(p=>peerStatus[p.userId]==='Connected').length;
   const heading=call.group?call.spaceName+' · Group Call':(others[0]?.name||'Direct Call');
-  const phase=call.phase==='incoming'?'Incoming '+(call.group?'Group ':'')+(call.mode==='video'?'Video':'Audio')+' Call':call.phase==='preparing'?'Waiting for Media Permission…':call.phase==='ringing'?'Ringing Room Members…':active?active+' Connected · '+(accepted.length+1)+' In Call':'Connecting to Participants…';
+  const failed=accepted.filter(p=>peerStatus[p.userId]==='Connection Failed').length,recovering=accepted.some(p=>peerStatus[p.userId]==='Reconnecting');
+  const phase=call.phase==='incoming'?'Incoming '+(call.group?'Group ':'')+(call.mode==='video'?'Video':'Audio')+' Call':call.phase==='preparing'?'Preparing Call…':call.phase==='ringing'?'Ringing Room Members…':active?active+' Connected · '+(accepted.length+1)+' In Call':failed&&failed===accepted.length?'Connection Failed':recovering?'Reconnecting Through Available Routes…':'Connecting to Participants…';
   return <div className="overlay call-overlay"><section className="call-modal group-call-modal" role="dialog" aria-label="Team Call">
     <div className="call-heading"><div><h2>{heading}</h2><p>{phase}</p></div><span className="call-mode">{call.mode==='video'?<Video size={16}/>:<Phone size={16}/>} {call.mode==='video'?'Video':'Audio'}</span></div>
     {call.phase==='incoming'?<div className="call-incoming"><Avatar user={host} size={88}/><h3>{host?.name||'A Workspace Member'} Is Calling</h3><p>{call.group?'Join the room call with your teammates.':'Accept to join the call.'}</p></div>:<div className="call-grid">

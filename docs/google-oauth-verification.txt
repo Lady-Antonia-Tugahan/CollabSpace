@@ -1,0 +1,53 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> collabspace-secure@2.0.0 check
+> npm run build && npm test
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> collabspace-secure@2.0.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 1610 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:   0.32 kB
+dist/assets/index-CYtO_alZ.css   34.84 kB │ gzip:   7.90 kB
+dist/assets/index-BCTLLSIu.js   343.60 kB │ gzip: 102.70 kB
+✓ built in 2.85s
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> collabspace-secure@2.0.0 test
+> node --test tests/*.test.js
+
+✔ Google sign-in creates and reuses a passwordless account; profile updates and sessions persist (1213.413728ms)
+✔ Google callback rejects incorrect state, replay, missing cookies, denial, invalid token and profile (679.642985ms)
+✔ Google cannot claim an existing password account or another Google subject by email (639.951865ms)
+✔ Render URL generates exact HTTPS callback, Secure cookies and disables demo (436.898817ms)
+✔ Unconfigured Google OAuth remains unavailable while manual sign-in works (566.537095ms)
+✔ Full collaboration workflow, access control, WebSocket events, files and persistence (1532.111441ms)
+▶ CollabSpace Secure: controls, tampering, authenticated recovery, audit and denial evidence
+  ✔ S01 — secure session, owner-only invitation, workspace isolation (72.109731ms)
+  ✔ S02 — authenticated SHA-256 baseline, verified download, file limits and membership (58.933265ms)
+  ✔ S03 — retained version history and authorization (10.194843ms)
+  ✔ S04 — backup authorization and verified snapshot (12.353064ms)
+  ✔ S05 — lab restrictions, synthetic tampering, mismatch and fail-closed download (34.820753ms)
+  ✔ S06 — actual backup restore copies known-good bytes as a new version (35.363366ms)
+  ✔ S07 — archive and non-destructive recovery (16.334891ms)
+  ✔ S08 — audit chain, export and permission revocation including socket subscription (44.115081ms)
+  ✔ S09 — storage and integrity key survive restart; lab disabled outside demo (437.505357ms)
+  ✔ S10 — tamper with backup bytes: recovery rejected (421.637737ms)
+  ✔ S11 — change stored file AND digest without the key: HMAC prevents forged baseline (445.515051ms)
+  ✔ S12 — offline alteration of audit record is detected; wrong key refused (648.337954ms)
+✔ CollabSpace Secure: controls, tampering, authenticated recovery, audit and denial evidence (3031.230532ms)
+✔ S13 — login rate limiting in an isolated server (340.578754ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3650.664827

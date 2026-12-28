@@ -1,0 +1,29 @@
+# Optional paid Render Blueprint. Review charges before deploying.
+# For a free temporary demo use the manual instructions in GOOGLE_OAUTH_SETUP.md.
+services:
+  - type: web
+    name: collabspace-secure
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: collabspace-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: DEMO_MODE
+        value: "false"
+      - key: DATA_DIR
+        value: /var/data
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+
+# After creation add EMAIL_PROVIDER, EMAIL_FROM and the selected sender credentials
+# in Render Environment, as described in EMAIL_AND_MFA_SETUP.md.
+# Keep auth.key and integrity.key on the persistent disk or matching private env keys.

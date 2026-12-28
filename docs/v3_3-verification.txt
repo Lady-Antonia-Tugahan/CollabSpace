@@ -1,0 +1,76 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> collabspace-secure@3.3.0 check
+> npm run build && npm test
+
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> collabspace-secure@3.3.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 1617 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:   0.32 kB
+dist/assets/index-b4ojSIR3.css  100.40 kB │ gzip:  21.12 kB
+dist/assets/index-cXLn51a2.js   383.29 kB │ gzip: 113.30 kB
+✓ built in 2.07s
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> collabspace-secure@3.3.0 test
+> node --test tests/*.test.js
+
+✔ Registration is gated by email ownership and authenticator setup; recovery codes are stored only as hashes (817.271968ms)
+✔ Password sign-in requires MFA, rejects reused authenticator steps and consumes recovery codes once (641.086408ms)
+✔ Pending applicants have no workspace access; a current non-owner member can approve; private account data stays scoped (650.961941ms)
+✔ Unconfigured email fails closed instead of creating an unverified account (400.313219ms)
+✔ Owner-only project completion/termination archives records, stops calls and rejects collaboration writes until reopened (714.969653ms)
+✔ Removing a member is owner-only, revokes HTTP and socket access, preserves completed work and unassigns unfinished tasks (582.362869ms)
+✔ Google sign-in creates and reuses a passwordless account; profile updates and sessions persist (1249.661019ms)
+✔ Google callback rejects incorrect state, replay, missing cookies, denial, invalid token and profile (473.312983ms)
+✔ Google cannot claim an existing password account or another Google subject by email (575.411443ms)
+✔ Render URL generates exact HTTPS callback, Secure cookies and disables demo (441.499614ms)
+✔ Unconfigured Google OAuth remains unavailable while manual sign-in works (552.96811ms)
+✔ Google account can enable app MFA and subsequent Google callbacks require it (408.346556ms)
+✔ Full collaboration workflow, access control, WebSocket events, files and persistence (1530.632553ms)
+✔ Clean startup even in local lab mode: no sample users, workspaces or demo sign-in (822.860564ms)
+✔ Four present users receive group invitations; each consent, peer isolation, departure, and revocation are enforced (809.422583ms)
+▶ CollabSpace Secure: controls, tampering, authenticated recovery, audit and denial evidence
+  ✔ S01 — secure session, owner-only invitation, workspace isolation (102.662036ms)
+  ✔ S02 — authenticated SHA-256 baseline, verified download, file limits and membership (88.355378ms)
+  ✔ S03 — retained version history and authorization (15.734484ms)
+  ✔ S04 — backup authorization and verified snapshot (5.682122ms)
+  ✔ S05 — lab restrictions, synthetic tampering, mismatch and fail-closed download (39.88576ms)
+  ✔ S06 — actual backup restore copies known-good bytes as a new version (16.651058ms)
+  ✔ S07 — archive and non-destructive recovery (12.31243ms)
+  ✔ S08 — audit chain, export and permission revocation including socket subscription (38.534904ms)
+  ✔ S09 — storage and integrity key survive restart; lab disabled outside demo (419.336502ms)
+  ✔ S10 — tamper with backup bytes: recovery rejected (351.163941ms)
+  ✔ S11 — change stored file AND digest without the key: HMAC prevents forged baseline (349.174604ms)
+  ✔ S12 — offline alteration of audit record is detected; wrong key refused (652.871449ms)
+✔ CollabSpace Secure: controls, tampering, authenticated recovery, audit and denial evidence (3023.277947ms)
+✔ S13 — login rate limiting in an isolated server (437.781154ms)
+✔ Task scope defaults to my assigned tasks, excludes unassigned and other member tasks (1.93375ms)
+✔ Personal/team completion denominators and zero-task state are accurate (0.372172ms)
+✔ Search stays within selected scope, active dashboard list excludes completed work and sorts due dates (10.979211ms)
+✔ Account dashboard remains analytics-only and uses four pastel section accents (542.768907ms)
+✔ Every separate account section uses the same banner markup and retains its contents (8.213284ms)
+✔ Task board uses three status-colored lanes without changing personal/team scope or closed-project controls (9.490092ms)
+✔ Workspace security pages and project dashboard use the shared page treatment (8.481238ms)
+✔ Sidebar separates the project list from workspace navigation for selected, unselected and read-only workspaces (11.911918ms)
+✔ My Dashboard uses four distinct data-appropriate chart presentations and preserves real zero states (7.847351ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3956.086666
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

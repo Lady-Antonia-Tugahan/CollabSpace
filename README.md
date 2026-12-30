@@ -152,8 +152,6 @@ npm run check
 
 Tests cover authentication, authorization, workspace lifecycle, real-time signaling, file integrity, tamper detection, audit verification, backup recovery, and dashboard rendering.
 
-Refer to the [Testing Guide](TESTING.md) for testing procedures, security control verification, and supporting evidence.
-
 ## Deployment
 
 CollabSpace Secure runs on Render with MongoDB Atlas as its cloud database.
